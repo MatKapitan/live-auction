@@ -18,6 +18,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.liveauction.IntegrationTest;
 import com.liveauction.TestClock;
@@ -52,6 +53,9 @@ class LiveEventsIT {
 
 	@Autowired
 	JdbcClient jdbc;
+
+	@Autowired
+	TransactionTemplate transaction;
 
 	long auction;
 
@@ -121,6 +125,19 @@ class LiveEventsIT {
 			assertThat(JsonPath.<Integer>read(viewer.next(), "$.amountCents")).isEqualTo(10_000);
 			assertThat(JsonPath.<Integer>read(viewer.next(), "$.amountCents")).isEqualTo(11_000);
 			assertThat(viewer.unread()).isEmpty();
+		}
+	}
+
+	@Test
+	void aBidThatWasRolledBackIsNeverShown() throws Exception {
+		try (var viewer = new LiveViewer(this.port).watch(this.auction)) {
+			this.transaction.executeWithoutResult(status -> {
+				bid(this.ana, 10_000);
+				status.setRollbackOnly();
+			});
+			bid(this.ana, 12_000);
+
+			assertThat(JsonPath.<Integer>read(viewer.next(), "$.amountCents")).isEqualTo(12_000);
 		}
 	}
 
