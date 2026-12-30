@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: live-auction
+
+  jpa:
+    # Each transaction gets its own persistence context. With the default (true), a retried bid
+    # would see the same outdated auction again and fail every time.
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema. Hibernate only checks that the entities match it.
+      ddl-auto: validate
+
+  docker:
+    compose:
+      # "./mvnw spring-boot:run" also starts PostgreSQL. Ignored in tests and in the packaged app.
+      file: ../compose.yaml
