@@ -18,6 +18,12 @@
 		reverse_proxy app:8080
 	}
 
+	# The deployment asks here if the new version is really running. Caddy starts only after the app is healthy.
+	handle /version {
+		header Cache-Control "no-store"
+		respond "{$IMAGE_TAG}"
+	}
+
 	# The names of these files change with their content, so browsers may keep them forever.
 	handle /assets/* {
 		root * /srv

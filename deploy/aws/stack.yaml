@@ -1,0 +1,193 @@
+# Everything that the site needs on AWS, in one file. CloudFormation creates it and can delete it again.
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Live Auction on one small server
+
+Parameters:
+  Domain:
+    Type: String
+    Description: The address of the site, for example auction.example.com
+  ImageId:
+    Type: AWS::EC2::Image::Id
+    Description: >-
+      Amazon Linux 2023. This is a fixed id and not "the newest one", because a new id would replace
+      the server, and the database lives on its disk.
+  InstanceType:
+    Type: String
+    Default: t4g.small
+  GitHubSubject:
+    Type: String
+    Description: >-
+      Who may deploy: only the main branch of this repository. The numbers are the permanent ids of the
+      owner and the repository. GitHub adds them for every repository created after July 15, 2026.
+    Default: repo:MatKapitan@92732800/live-auction@1518512714:ref:refs/heads/main
+
+Resources:
+  # --- Storage: the scripts of every release, and the backups ---
+  Bucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain # deleting the stack must not delete the backups
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - { Id: backups, Prefix: backups/, Status: Enabled, ExpirationInDays: 14 }
+          - { Id: releases, Prefix: releases/, Status: Enabled, ExpirationInDays: 90 }
+
+  SiteAddress:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /live-auction/site-address
+      Type: String
+      Value: !Ref Domain
+
+  # --- The server ---
+  Firewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Only the website. There is no SSH, commands arrive through Systems Manager.
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: HTTP }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS }
+        - { IpProtocol: udp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTP/3 }
+
+  ServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: "sts:AssumeRole" }
+      ManagedPolicyArns: # lets Systems Manager send commands to this server
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: live-auction
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/live-auction/*
+              - { Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn }
+              - { Effect: Allow, Action: "s3:GetObject", Resource: !Sub "${Bucket.Arn}/*" }
+              - { Effect: Allow, Action: "s3:PutObject", Resource: !Sub "${Bucket.Arn}/backups/*" }
+
+  ServerProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref ServerRole]
+
+  Server:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref ServerProfile
+      SecurityGroupIds: [!GetAtt Firewall.GroupId]
+      DisableApiTermination: true # nobody deletes the server, and the database on it, by accident
+      MetadataOptions: # the containers cannot reach the role of the server
+        HttpTokens: required
+        HttpPutResponseHopLimit: 1
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: { VolumeSize: 20, VolumeType: gp3, Encrypted: true }
+      Tags:
+        - { Key: Name, Value: live-auction }
+      UserData: # runs once, when the server starts for the first time
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euxo pipefail
+          mkdir -p /opt/live-auction/releases
+          cat > /etc/live-auction.env <<'CONFIG'
+          BUCKET=${Bucket}
+          AWS_REGION=${AWS::Region}
+          CONFIG
+
+          # Amazon Linux has Docker, but no package for Docker Compose.
+          dnf install -y docker
+          cd "$(mktemp -d)"
+          compose=docker-compose-linux-$(uname -m)
+          for file in "$compose" "$compose.sha256"; do
+            curl -fsSLO --retry 5 "https://github.com/docker/compose/releases/download/v5.8.1/$file"
+          done
+          sha256sum --check "$compose.sha256"
+          install -D -m 755 "$compose" /usr/local/lib/docker/cli-plugins/docker-compose
+          systemctl enable --now docker
+
+          # 2 GB of memory is not much. Swap keeps the server alive when it is full for a moment.
+          if [ -z "$(swapon --show)" ]; then
+            dd if=/dev/zero of=/swapfile bs=1M count=2048
+            chmod 600 /swapfile
+            mkswap /swapfile
+            swapon /swapfile
+            echo '/swapfile none swap sw 0 0' >> /etc/fstab
+          fi
+
+          # The backup runs half an hour before the app deletes the demo data.
+          cat > /etc/systemd/system/live-auction-backup.service <<'UNIT'
+          [Unit]
+          Description=Copy the database to S3
+          [Service]
+          Type=oneshot
+          ExecStart=/bin/bash /opt/live-auction/current/backup.sh
+          UNIT
+          cat > /etc/systemd/system/live-auction-backup.timer <<'UNIT'
+          [Unit]
+          Description=Copy the database to S3 every night
+          [Timer]
+          OnCalendar=*-*-* 02:30:00 UTC
+          Persistent=true
+          [Install]
+          WantedBy=timers.target
+          UNIT
+          systemctl daemon-reload
+          systemctl enable --now live-auction-backup.timer
+          touch /opt/live-auction/ready
+
+  Address:
+    Type: AWS::EC2::EIP
+    Properties:
+      InstanceId: !Ref Server
+
+  # --- Deployment from GitHub, without any stored AWS key ---
+  GitHub:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: !Ref GitHub }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Ref GitHubSubject
+      Policies:
+        - PolicyName: deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: "s3:PutObject", Resource: !Sub "${Bucket.Arn}/releases/*" }
+              - Effect: Allow
+                Action: ssm:SendCommand
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${Server}
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}::document/AWS-RunShellScript
+              - { Effect: Allow, Action: "ssm:GetCommandInvocation", Resource: "*" }
+
+Outputs:
+  IpAddress: { Value: !GetAtt Address.PublicIp, Description: The domain must point to this address (A record) }
+  InstanceId: { Value: !Ref Server }
+  Bucket: { Value: !Ref Bucket }
+  DeployRoleArn: { Value: !GetAtt DeployRole.Arn }

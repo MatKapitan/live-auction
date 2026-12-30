@@ -1,5 +1,6 @@
 # Build the jar with the JDK. Nothing from this stage ends up on the server.
-FROM eclipse-temurin:25-jdk-noble AS build
+# The result is the same for every processor, so this stage always runs on the processor of the builder.
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk-noble AS build
 WORKDIR /src
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./

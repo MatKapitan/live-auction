@@ -1,0 +1,24 @@
+# The parts around LocalStack that the test needs. LocalStack itself is started with lstk.
+name: live-auction-localstack
+
+services:
+  server: # plays EC2
+    build: .
+    privileged: true # it runs its own Docker inside
+    cgroup: private
+    tmpfs: [/run, /tmp]
+    volumes: [server-docker:/var/lib/docker]
+    ports: ["127.0.0.1:80:80", "127.0.0.1:443:443"]
+
+  visitor: # two people with different addresses
+    build: .
+    command: sleep infinity
+    init: true
+    scale: 2
+
+  registry: # plays the GitHub Container Registry
+    image: registry:3
+    ports: ["127.0.0.1:5001:5000"]
+
+volumes:
+  server-docker:

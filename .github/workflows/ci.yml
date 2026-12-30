@@ -59,3 +59,13 @@ jobs:
         with:
           name: integration-test-reports
           path: backend/target/failsafe-reports
+
+  # Only from main, and only when the AWS server exists: AWS_DEPLOY_ROLE is a variable of this repository.
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE != ''
+    needs: [frontend, unit-tests, integration-tests]
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml

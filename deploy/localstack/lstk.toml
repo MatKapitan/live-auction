@@ -1,0 +1,16 @@
+# LocalStack for this project: a copy of AWS on your own computer.
+# Start it with: lstk start --config deploy/localstack/lstk.toml
+
+[[containers]]
+type = "aws"
+tag = "2026.11.2"
+port = "4566"
+env = ["live-auction"]
+
+[env.live-auction]
+# Every EC2 server becomes a real Docker container. This needs more than the free Hobby plan.
+EC2_VM_MANAGER = "docker"
+# Refuse everything that our roles do not allow, as AWS does.
+ENFORCE_IAM = "1"
+# Without this line, LocalStack also takes port 443, which our own web server needs.
+GATEWAY_LISTEN = ":4566"

@@ -48,8 +48,10 @@ In the backend, classes named `*Test` are unit tests. Classes named `*IT` are in
 
 ## Run it like on the server
 
-[`deploy/compose.prod.yaml`](deploy/compose.prod.yaml) starts the finished images: Caddy with HTTPS, the app and PostgreSQL. Only Caddy can be reached from outside. The app limits how often one visitor can bid, log in or start auctions, and always keeps four auctions open.
+[`deploy/server/compose.prod.yaml`](deploy/server/compose.prod.yaml) starts the finished images: Caddy with HTTPS, the app and PostgreSQL. Only Caddy can be reached from outside. The app limits how often one visitor can bid, log in or start auctions, and always keeps four auctions open.
+
+The whole deployment can be rehearsed on your own computer with LocalStack: [how it works](deploy/README.md).
 
 ## Built with
 
-Java 25, Spring Boot 4.2, Spring Security, PostgreSQL 18, Flyway, Testcontainers. React 19, TypeScript, TanStack Query, Tailwind CSS, Vite, Vitest. Docker, Caddy, GitHub Actions.
+Java 25, Spring Boot 4.2, Spring Security, PostgreSQL 18, Flyway, Testcontainers. React 19, TypeScript, TanStack Query, Tailwind CSS, Vite, Vitest. Docker, Caddy, GitHub Actions, AWS CloudFormation, LocalStack.

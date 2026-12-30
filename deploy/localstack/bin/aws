@@ -1,0 +1,25 @@
+#!/bin/bash
+# Stands in front of the AWS CLI during the test, only for Run Command. LocalStack's free plan answers
+# "Success" without running anything. Here, the command really runs on our server, and its real result
+# comes back. Every other call goes straight to LocalStack.
+case "$1 $2" in
+  "ssm send-command")
+    id=$("$REAL_AWS" "$@") || exit
+    script=$("$REAL_AWS" ssm list-commands --command-id "$id" --query 'Commands[0].Parameters.commands[0]' --output text)
+    {
+      result=Success
+      docker exec "$SERVER" sh -c "$script" >"$RUN/$id.log" 2>&1 || result=Failed
+      echo "$result" >"$RUN/$id.status"
+    } >/dev/null 2>&1 &
+    echo "$id"
+    ;;
+  "ssm get-command-invocation")
+    id=$(sed 's/.*--command-id \([^ ]*\).*/\1/' <<<"$*")
+    if [[ "$*" == *"--query Status"* ]]; then
+      cat "$RUN/$id.status" 2>/dev/null || echo InProgress
+    else
+      cat "$RUN/$id.log"
+    fi
+    ;;
+  *) exec "$REAL_AWS" "$@" ;;
+esac

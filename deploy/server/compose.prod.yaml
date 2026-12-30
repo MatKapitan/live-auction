@@ -12,9 +12,10 @@ x-defaults: &defaults
 services:
   web:
     <<: *defaults
-    image: ghcr.io/matkapitan/live-auction-web:${IMAGE_TAG:?}
+    image: ${REGISTRY:-ghcr.io/matkapitan}/live-auction-web:${IMAGE_TAG:?}
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?}
+      IMAGE_TAG: ${IMAGE_TAG:?}
     ports: ["80:80", "443:443", "443:443/udp"]
     volumes:
       - caddy-data:/data # the certificates: without this volume, Caddy asks for new ones at every start
@@ -25,7 +26,7 @@ services:
 
   app:
     <<: *defaults
-    image: ghcr.io/matkapitan/live-auction-app:${IMAGE_TAG:?}
+    image: ${REGISTRY:-ghcr.io/matkapitan}/live-auction-app:${IMAGE_TAG:?}
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/live_auction
       SPRING_DATASOURCE_USERNAME: live_auction

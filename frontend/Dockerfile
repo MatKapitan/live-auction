@@ -1,5 +1,6 @@
 # Build the React files with Node. Nothing from this stage ends up on the server.
-FROM node:24-slim AS build
+# The result is the same for every processor, so this stage always runs on the processor of the builder.
+FROM --platform=$BUILDPLATFORM node:24-slim AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
