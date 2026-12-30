@@ -1,0 +1,75 @@
+# The public server. It only starts finished images and never builds one, because its memory is small.
+# Needs three variables: SITE_ADDRESS, IMAGE_TAG and DB_PASSWORD.
+name: live-auction-prod
+
+x-defaults: &defaults
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" } # otherwise the logs fill the disk one day
+
+services:
+  web:
+    <<: *defaults
+    image: ghcr.io/matkapitan/live-auction-web:${IMAGE_TAG:?}
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - caddy-data:/data # the certificates: without this volume, Caddy asks for new ones at every start
+    networks: [front]
+    depends_on:
+      app: { condition: service_healthy }
+    mem_limit: 96m
+
+  app:
+    <<: *defaults
+    image: ghcr.io/matkapitan/live-auction-app:${IMAGE_TAG:?}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/live_auction
+      SPRING_DATASOURCE_USERNAME: live_auction
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?}
+      APP_DEMO_NIGHTLY_RESET: "true"
+    read_only: true
+    tmpfs: [/tmp]
+    networks: [front, back]
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:8080/actuator/health"]
+      start_period: 90s
+      start_interval: 2s
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    stop_grace_period: 40s # Spring first finishes the requests that are running
+    mem_limit: 640m
+
+  postgres:
+    <<: *defaults
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: live_auction
+      POSTGRES_USER: live_auction
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    networks: [back]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U live_auction -d live_auction"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 256m
+
+networks:
+  front:
+  back:
+    internal: true # the database cannot reach the internet, and Caddy cannot reach the database
+
+volumes:
+  caddy-data:
+  postgres-data:

@@ -2,7 +2,7 @@
 
 An auction site where many people bid on the same item at once, and exactly one of them wins.
 
-**Status:** in progress. You can create auctions, bid as a demo user and see who wins. Next: a public website, then live updates.
+**Status:** in progress. You can create auctions, bid as a demo user and see who wins. It is ready for a public server. Next: the public website, then live updates.
 
 ## How it decides who wins
 
@@ -46,6 +46,10 @@ npm test -- --run
 
 In the backend, classes named `*Test` are unit tests. Classes named `*IT` are integration tests and start their own database, so your local data is never touched.
 
+## Run it like on the server
+
+[`deploy/compose.prod.yaml`](deploy/compose.prod.yaml) starts the finished images: Caddy with HTTPS, the app and PostgreSQL. Only Caddy can be reached from outside. The app limits how often one visitor can bid, log in or start auctions, and always keeps four auctions open.
+
 ## Built with
 
-Java 25, Spring Boot 4.2, Spring Security, PostgreSQL 18, Flyway, Testcontainers. React 19, TypeScript, TanStack Query, Tailwind CSS, Vite, Vitest. GitHub Actions.
+Java 25, Spring Boot 4.2, Spring Security, PostgreSQL 18, Flyway, Testcontainers. React 19, TypeScript, TanStack Query, Tailwind CSS, Vite, Vitest. Docker, Caddy, GitHub Actions.
