@@ -1,0 +1,17 @@
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+
+# Planning notes, kept on this computer only
+docs/spec.md
+docs/plans/
+docs/notes/
+.superpowers/
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
