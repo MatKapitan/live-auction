@@ -9,8 +9,12 @@ import { failureMessage, rejectMessage } from './messages'
 import type { BidAnswer } from './placeBid'
 import { useBid } from './useBid'
 
-/** Everything a person can do in the auction room, or the reason why there is nothing to do. */
-export function BidPanel({ auction, me }: { auction: Auction; me: Me | null }) {
+/**
+ * Everything a person can do in the auction room, or the reason why there is nothing to do.
+ *
+ * @param offline the server cannot be reached at all, so the price may be old
+ */
+export function BidPanel({ auction, me, offline }: { auction: Auction; me: Me | null; offline: boolean }) {
   const phase = phaseOf(auction, useServerNow())
 
   if (phase === 'closed') return <p className="text-lg font-semibold">{resultText(auction, me)}</p>
@@ -27,15 +31,17 @@ export function BidPanel({ auction, me }: { auction: Auction; me: Me | null }) {
     )
   }
   if (auction.sellerId === me.id) return <p>This is your auction. You can watch, but not bid.</p>
-  return <BidForm auction={auction} me={me} timeIsUp={phase === 'closing'} />
+  return <BidForm auction={auction} me={me} timeIsUp={phase === 'closing'} offline={offline} />
 }
 
-function BidForm({ auction, me, timeIsUp }: { auction: Auction; me: Me; timeIsUp: boolean }) {
+type BidFormProps = { auction: Auction; me: Me; timeIsUp: boolean; offline: boolean }
+
+function BidForm({ auction, me, timeIsUp, offline }: BidFormProps) {
   const bid = useBid(auction.id)
   const [ownAmount, setOwnAmount] = useState('')
   const [mistake, setMistake] = useState<string | null>(null)
   const leading = auction.currentBidderId === me.id
-  const blocked = bid.isPending || timeIsUp
+  const blocked = bid.isPending || timeIsUp || offline
 
   function send(amountCents: number) {
     setMistake(null)
@@ -63,7 +69,7 @@ function BidForm({ auction, me, timeIsUp }: { auction: Auction; me: Me; timeIsUp
             disabled={blocked}
             onClick={() => send(auction.minimumNextCents)}
           >
-            {buttonText(timeIsUp, bid.isPending, auction.minimumNextCents)}
+            {buttonText(bid.isPending, timeIsUp, offline, auction.minimumNextCents)}
           </button>
           <form onSubmit={sendOwnAmount} className="mt-4">
             <label htmlFor="own-amount" className="text-sm text-board-text">
@@ -94,8 +100,9 @@ function BidForm({ auction, me, timeIsUp }: { auction: Auction; me: Me; timeIsUp
   )
 }
 
-function buttonText(timeIsUp: boolean, sending: boolean, amountCents: number): string {
+function buttonText(sending: boolean, timeIsUp: boolean, offline: boolean, amountCents: number): string {
   if (sending) return 'Sending…'
+  if (offline) return 'Reconnecting…'
   return timeIsUp ? 'Closing…' : `Bid ${formatEuros(amountCents)}`
 }
 

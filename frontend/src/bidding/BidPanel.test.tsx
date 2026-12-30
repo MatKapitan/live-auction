@@ -61,7 +61,7 @@ function show(changes: Partial<Auction> = {}, me: Me | null = ana) {
   const tree = (a: Auction) => (
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <BidPanel auction={a} me={me} />
+        <BidPanel auction={a} me={me} offline={false} />
       </MemoryRouter>
     </QueryClientProvider>
   )

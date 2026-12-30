@@ -1,11 +1,10 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { syncServerClock } from '../lib/serverClock'
 import { getJson, postForm, postJson } from './client'
-import type { Auction, AuctionStatus, History, Me, MyBid, NewAuction } from './types'
+import type { Auction, AuctionStatus, Me, MyBid, NewAuction } from './types'
 
-/** How often open screens ask for news. Live events replace this in phase 5. */
-const REFRESH_MS = 1500
+/** How often the lists ask for news. The auction room does not need to ask, see live/useRoom.ts. */
+const REFRESH_MS = 3000
 
 export function useAuctions(status: AuctionStatus) {
   return useQuery({
@@ -17,43 +16,6 @@ export function useAuctions(status: AuctionStatus) {
     },
     refetchInterval: REFRESH_MS,
   })
-}
-
-export function useAuction(id: number) {
-  return useQuery({
-    queryKey: ['auction', id],
-    queryFn: async () => {
-      const auction = await getJson<Auction>(`/api/auctions/${id}`)
-      syncServerClock(auction.serverTime)
-      return auction
-    },
-    refetchInterval: (query) => (query.state.data?.status === 'CLOSED' ? false : REFRESH_MS),
-  })
-}
-
-/**
- * Loads the history again whenever the version of the auction changes. So it always contains the bid that
- * made the shown price, also the last one before the auction closed.
- */
-export function useBidHistory(auctionId: number, auctionVersion: number) {
-  const history = useInfiniteQuery({
-    queryKey: ['auction', auctionId, 'bids'],
-    queryFn: ({ pageParam }) =>
-      getJson<History>(`/api/auctions/${auctionId}/bids?size=10${pageParam ? `&before=${pageParam}` : ''}`),
-    initialPageParam: null as number | null,
-    getNextPageParam: (page) => page.nextBefore,
-    refetchInterval: (query) => (query.state.status === 'error' ? REFRESH_MS : false),
-  })
-
-  const { refetch } = history
-  const loadedVersion = useRef(auctionVersion)
-  useEffect(() => {
-    if (loadedVersion.current === auctionVersion) return
-    loadedVersion.current = auctionVersion
-    void refetch()
-  }, [auctionVersion, refetch])
-
-  return history
 }
 
 export function useMyBids() {

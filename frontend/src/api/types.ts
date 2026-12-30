@@ -55,3 +55,32 @@ export type MyBid = {
 }
 
 export type Me = { id: number; displayName: string; role: 'USER' | 'DEMO' }
+
+/** What the server tells everybody who watches an auction. "version" is the version of the auction after it. */
+export type LiveEvent = BidPlaced | AuctionClosed
+
+export type BidPlaced = {
+  type: 'BidPlaced'
+  eventId: string
+  auctionId: number
+  version: number
+  bidId: number
+  bidderId: number
+  bidderName: string
+  amountCents: number
+  minimumNextCents: number
+  maximumNextCents: number
+  endsAt: string
+  occurredAt: string
+}
+
+export type AuctionClosed = {
+  type: 'AuctionClosed'
+  eventId: string
+  auctionId: number
+  version: number
+  winnerId: number | null
+  winnerName: string | null
+  finalPriceCents: number
+  occurredAt: string
+}

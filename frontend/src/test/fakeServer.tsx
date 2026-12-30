@@ -3,8 +3,9 @@ import { render } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { vi } from 'vitest'
 import { createQueryClient } from '../api/queryClient'
-import type { Auction, HistoryEntry, Me } from '../api/types'
+import type { Auction, AuctionClosed, BidPlaced, HistoryEntry, Me } from '../api/types'
 import { routes } from '../routes'
+import { FakeLive } from './fakeLive'
 
 export type SentRequest = { method: string; path: string; body: string }
 type Answer = Response | Promise<Response> | Error
@@ -21,7 +22,7 @@ export function fakeServer(handlers: Record<string, Handler>) {
     if (answer instanceof Error) throw answer
     return answer
   })
-  return { handlers, requests }
+  return { handlers, requests, live: new FakeLive() }
 }
 
 export const noContent = () => new Response(null, { status: 204 })
@@ -71,6 +72,39 @@ export function historyEntry(changes: Partial<HistoryEntry> = {}): HistoryEntry 
     amountCents: 10_000,
     placedAt: '2027-03-01T17:00:00Z',
     version: 1,
+    ...changes,
+  }
+}
+
+export function bidPlaced(changes: Partial<BidPlaced> = {}): BidPlaced {
+  const amountCents = changes.amountCents ?? 10_500
+  return {
+    type: 'BidPlaced',
+    eventId: crypto.randomUUID(),
+    auctionId: 42,
+    version: 2,
+    bidId: 2,
+    bidderId: 9,
+    bidderName: 'Demo bidder 9',
+    amountCents,
+    minimumNextCents: amountCents + 500,
+    maximumNextCents: amountCents + 500_500,
+    endsAt: auctionWith().endsAt,
+    occurredAt: '2027-03-01T17:30:00Z',
+    ...changes,
+  }
+}
+
+export function auctionClosed(changes: Partial<AuctionClosed> = {}): AuctionClosed {
+  return {
+    type: 'AuctionClosed',
+    eventId: crypto.randomUUID(),
+    auctionId: 42,
+    version: 2,
+    winnerId: 8,
+    winnerName: 'Demo bidder 8',
+    finalPriceCents: 10_000,
+    occurredAt: '2027-03-01T18:00:00Z',
     ...changes,
   }
 }

@@ -1,12 +1,14 @@
 import { useParams } from 'react-router'
 import { ApiError } from '../api/client'
-import { useAuction, useBidHistory, useMe } from '../api/queries'
+import { useMe } from '../api/queries'
 import type { Auction, Me } from '../api/types'
 import { LotPicture } from '../auctions/LotPicture'
 import { TimeLeft } from '../auctions/TimeLeft'
 import { BidPanel } from '../bidding/BidPanel'
 import { ConnectionLost, Notice } from '../layout/Notice'
 import { formatEuros } from '../lib/money'
+import type { Room } from '../live/room'
+import { type Connection, useRoom } from '../live/useRoom'
 import { NotFoundPage } from './NotFoundPage'
 
 export function AuctionRoomPage() {
@@ -15,14 +17,16 @@ export function AuctionRoomPage() {
 }
 
 function AuctionRoom({ id }: { id: number }) {
-  const { data: auction, error } = useAuction(id)
+  const { room, error, connection, olderBids } = useRoom(id)
   const { data: me = null, isPending: loginUnknown } = useMe()
 
-  if (!auction) {
-    if (error instanceof ApiError && error.status === 404) return <NotFoundPage thing="auction" />
+  if (error instanceof ApiError && error.status === 404) return <NotFoundPage thing="auction" />
+  if (!room) {
     if (error) return <Notice title="The auction does not load">Trying again every few seconds…</Notice>
     return <p className="text-muted">Loading…</p>
   }
+  const { auction } = room
+  const offline = error !== null && connection !== 'live'
 
   return (
     <>
@@ -38,17 +42,32 @@ function AuctionRoom({ id }: { id: number }) {
               {formatEuros(auction.minIncrementCents)} higher.
             </p>
           </section>
-          <BidHistory auction={auction} me={me} />
+          <BidHistory room={room} me={me} loadOlder={olderBids.mutate} isLoadingOlder={olderBids.isPending} />
         </div>
-        <PriceBoard auction={auction} me={me} loginUnknown={loginUnknown} />
+        <PriceBoard
+          auction={auction}
+          me={me}
+          loginUnknown={loginUnknown}
+          connection={connection}
+          offline={offline}
+        />
       </div>
     </>
   )
 }
 
-function PriceBoard({ auction, me, loginUnknown }: { auction: Auction; me: Me | null; loginUnknown: boolean }) {
+type PriceBoardProps = {
+  auction: Auction
+  me: Me | null
+  loginUnknown: boolean
+  connection: Connection
+  offline: boolean
+}
+
+function PriceBoard({ auction, me, loginUnknown, connection, offline }: PriceBoardProps) {
   return (
-    <section className="order-2 rounded bg-board p-6 text-white lg:sticky lg:top-6">
+    <section className="order-2 rounded bg-board p-6 text-white relative lg:sticky lg:top-6">
+      {auction.status !== 'CLOSED' && <ConnectionStatus connection={connection} />}
       <dl>
         <dt id="price-label" className="text-board-text">
           {auction.status === 'CLOSED' ? 'Final price' : 'Current price'}
@@ -68,9 +87,21 @@ function PriceBoard({ auction, me, loginUnknown }: { auction: Auction; me: Me | 
         </dd>
       </dl>
       <div className="mt-6 border-t border-board-line pt-6">
-        {!loginUnknown && <BidPanel auction={auction} me={me} />}
+        {!loginUnknown && <BidPanel auction={auction} me={me} offline={offline} />}
       </div>
     </section>
+  )
+}
+
+/** Quiet while everything works. "Connecting" is over in a moment, so it needs no text. */
+function ConnectionStatus({ connection }: { connection: Connection }) {
+  if (connection === 'connecting') return null
+  const live = connection === 'live'
+  return (
+    <p className="absolute top-6 right-6 flex items-center gap-2 text-sm text-board-text">
+      <span aria-hidden className={`size-2 rounded-full ${live ? 'bg-brass' : 'animate-pulse bg-ember'}`} />
+      {live ? 'Live' : 'Reconnecting…'}
+    </p>
   )
 }
 
@@ -81,16 +112,20 @@ function leaderText(auction: Auction, me: Me | null): string {
 
 const clockTime = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' })
 
-function BidHistory({ auction, me }: { auction: Auction; me: Me | null }) {
-  const history = useBidHistory(auction.id, auction.version)
-  const bids = history.data?.pages.flatMap((page) => page.bids) ?? []
+type BidHistoryProps = {
+  room: Room
+  me: Me | null
+  loadOlder: (before: number) => void
+  isLoadingOlder: boolean
+}
 
+function BidHistory({ room: { bids, nextBefore }, me, loadOlder, isLoadingOlder }: BidHistoryProps) {
   return (
     <section className="order-3 lg:mt-10">
       <h2 id="history-title" className="text-xl">
         Bid history
       </h2>
-      {history.data && bids.length === 0 && <p className="mt-3 text-muted">No bids yet. The first one can be yours.</p>}
+      {bids.length === 0 && <p className="mt-3 text-muted">No bids yet. The first one can be yours.</p>}
       {bids.length > 0 && (
         <ol aria-labelledby="history-title" className="mt-3">
           {bids.map((bid) => (
@@ -106,12 +141,12 @@ function BidHistory({ auction, me }: { auction: Auction; me: Me | null }) {
           ))}
         </ol>
       )}
-      {history.hasNextPage && (
+      {nextBefore !== null && (
         <button
           type="button"
           className="mt-4 cursor-pointer font-semibold underline disabled:text-muted"
-          disabled={history.isFetchingNextPage}
-          onClick={() => void history.fetchNextPage()}
+          disabled={isLoadingOlder}
+          onClick={() => loadOlder(nextBefore)}
         >
           Show older bids
         </button>

@@ -57,6 +57,6 @@ it('keeps the auctions on the screen when the server stops answering, and says t
 
   server.handlers[OPEN] = noConnection
 
-  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Connection lost'), { timeout: 4000 })
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Connection lost'), { timeout: 4900 })
   expect(screen.getByRole('link', { name: /Old camera/ })).toBeInTheDocument()
 })

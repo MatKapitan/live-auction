@@ -9,8 +9,9 @@ export function isWorthRetrying(error: Error): boolean {
 export function createQueryClient({ retryDelay = 500 } = {}): QueryClient {
   const client: QueryClient = new QueryClient({
     defaultOptions: {
-      queries: { retry: (failures, error) => failures < 2 && isWorthRetrying(error), retryDelay },
-      // "always": fail at once while offline. The default would keep a bid and send it minutes later.
+      // "always": fail at once while offline. The default would show old prices without a warning, and
+      // it would keep a bid and send it minutes later.
+      queries: { retry: (failures, error) => failures < 2 && isWorthRetrying(error), retryDelay, networkMode: 'always' },
       mutations: { retry: false, retryDelay, networkMode: 'always' },
     },
     mutationCache: new MutationCache({
