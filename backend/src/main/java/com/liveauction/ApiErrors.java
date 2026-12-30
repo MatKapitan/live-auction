@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import com.liveauction.auction.AuctionNotFoundException;
+import com.liveauction.auction.InvalidAuctionException;
 import com.liveauction.bidding.ClientBidIdReusedException;
 
 /** Turns exceptions into HTTP answers. The parent class already answers 400 to invalid requests. */
@@ -17,6 +18,11 @@ class ApiErrors extends ResponseEntityExceptionHandler {
 	@ExceptionHandler
 	ProblemDetail auctionNotFound(AuctionNotFoundException ex) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+	}
+
+	@ExceptionHandler
+	ProblemDetail invalidAuction(InvalidAuctionException ex) {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
 	}
 
 	@ExceptionHandler

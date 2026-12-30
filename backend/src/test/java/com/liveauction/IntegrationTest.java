@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Import;
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest
+@SpringBootTest(properties = "app.scheduling.enabled=false") // tests start the jobs themselves
 @AutoConfigureMockMvc
 @Import({ PostgresTestConfig.class, TestClockConfig.class, TestData.class })
 public @interface IntegrationTest {
