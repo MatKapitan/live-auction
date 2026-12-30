@@ -27,6 +27,7 @@ export function useRoom(id: number) {
       return applyLoad(client.getQueryData<Room>(['auction', id]), loaded, arrived.current)
     },
     refetchInterval: ({ state }) => nextLoadIn(state.data?.auction, connection),
+    gcTime: 0, // forget it when the person leaves: an old price is worse than a short "Loading…"
   })
 
   useEffect(() => {

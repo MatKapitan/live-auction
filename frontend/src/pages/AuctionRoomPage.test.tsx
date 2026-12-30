@@ -270,6 +270,19 @@ describe('live', () => {
     expect(await screen.findByText('Reconnecting…', { selector: 'p' })).toBeInTheDocument()
   })
 
+  it('does not show a remembered price when the person comes back later', async () => {
+    const { server, router } = openRoom()
+    await isLive()
+    await router.navigate('/nothing/here')
+    await screen.findByRole('heading', { name: 'This page does not exist' })
+    server.handlers[ROOM] = () => new Promise(() => {})
+
+    await router.navigate('/auctions/42')
+
+    expect(await screen.findByText('Loading…')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Bid €105' })).not.toBeInTheDocument()
+  })
+
   it('stops listening when the person leaves the room', async () => {
     const { live, router } = openRoom()
     await isLive()
