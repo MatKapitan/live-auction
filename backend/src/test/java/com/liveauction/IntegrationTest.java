@@ -6,6 +6,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 
@@ -15,9 +16,10 @@ import org.springframework.context.annotation.Import;
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest(properties = "app.scheduling.enabled=false") // tests start the jobs themselves
+// Tests start the scheduled jobs themselves.
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "app.scheduling.enabled=false")
 @AutoConfigureMockMvc
-@Import({ PostgresTestConfig.class, TestClockConfig.class, TestData.class })
+@Import({ PostgresTestConfig.class, TestClockConfig.class, TestData.class, OneWinnerCheck.class })
 public @interface IntegrationTest {
 
 }

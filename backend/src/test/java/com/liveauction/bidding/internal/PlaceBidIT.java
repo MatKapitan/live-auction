@@ -1,5 +1,7 @@
 package com.liveauction.bidding.internal;
 
+import static com.liveauction.user.internal.TestLogin.loggedInAs;
+import static com.liveauction.user.internal.TestLogin.withCsrfToken;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
@@ -33,7 +35,6 @@ import com.liveauction.TestData;
 import com.liveauction.auction.AuctionService;
 import com.liveauction.bidding.BidResult;
 import com.liveauction.bidding.PlaceBidCommand;
-import com.liveauction.user.CurrentUser;
 
 @IntegrationTest
 class PlaceBidIT {
@@ -54,9 +55,6 @@ class PlaceBidIT {
 	TransactionTemplate transaction;
 
 	@Autowired
-	CurrentUser currentUser;
-
-	@Autowired
 	JdbcClient jdbc;
 
 	@Autowired
@@ -67,9 +65,12 @@ class PlaceBidIT {
 
 	long auctionId;
 
+	long me;
+
 	@BeforeEach
 	void createAuction() {
 		auctionId = openAuction();
+		me = data.user("Me");
 	}
 
 	@Test
@@ -87,7 +88,7 @@ class PlaceBidIT {
 			.query()
 			.singleRow();
 		assertThat(auction).containsEntry("current_price_cents", 10_000L)
-			.containsEntry("current_bidder_id", currentUser.id())
+			.containsEntry("current_bidder_id", me)
 			.containsEntry("version", 1L);
 		assertThat(bidCount()).isEqualTo(1);
 	}
@@ -182,6 +183,8 @@ class PlaceBidIT {
 			.uri("/api/auctions/{id}/bids", auction)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"amountCents\": " + amountCents + ", \"clientBidId\": " + id + "}")
+			.with(loggedInAs(me))
+			.with(withCsrfToken())
 			.exchange();
 	}
 

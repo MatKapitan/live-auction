@@ -43,6 +43,10 @@ public class AppUser {
 		this.role = role;
 	}
 
+	void rename(String displayName) {
+		this.displayName = displayName;
+	}
+
 	public Long getId() {
 		return this.id;
 	}

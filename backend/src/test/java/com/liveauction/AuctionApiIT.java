@@ -1,5 +1,7 @@
 package com.liveauction;
 
+import static com.liveauction.user.internal.TestLogin.loggedInAs;
+import static com.liveauction.user.internal.TestLogin.withCsrfToken;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
@@ -22,7 +24,6 @@ import com.liveauction.auction.internal.CloseAuctionHandler;
 import com.liveauction.bidding.BidResult;
 import com.liveauction.bidding.PlaceBidCommand;
 import com.liveauction.bidding.internal.PlaceBidHandler;
-import com.liveauction.user.CurrentUser;
 
 @IntegrationTest
 class AuctionApiIT {
@@ -39,9 +40,6 @@ class AuctionApiIT {
 	CloseAuctionHandler closeAuction;
 
 	@Autowired
-	CurrentUser currentUser;
-
-	@Autowired
 	JdbcClient jdbc;
 
 	@Autowired
@@ -52,8 +50,11 @@ class AuctionApiIT {
 
 	Instant now;
 
+	long me;
+
 	@BeforeEach
 	void startWithoutAuctions() {
+		me = data.user("Me");
 		jdbc.sql("TRUNCATE bids, auctions").update();
 		now = clock.instant();
 	}
@@ -103,7 +104,7 @@ class AuctionApiIT {
 				 "currentBidderId": null, "startsAt": "%s"}
 				""".formatted(now));
 		var seller = jdbc.sql("SELECT seller_id FROM auctions").query(Long.class).single();
-		assertThat(seller).isEqualTo(currentUser.id());
+		assertThat(seller).isEqualTo(me);
 		assertThat(response.getResponse().getHeader("Location")).matches("/api/auctions/\\d+");
 	}
 
@@ -169,7 +170,6 @@ class AuctionApiIT {
 
 	@Test
 	void showsWhereIAmWinningLosingOrHaveWon() {
-		var me = currentUser.id();
 		var ana = data.user("Ana");
 		var end = now.plus(HOUR);
 		var lost = data.auction("OPEN", now, end);
@@ -204,7 +204,7 @@ class AuctionApiIT {
 	}
 
 	private MvcTestResult get(String uri) {
-		return mvc.get().uri(uri).exchange();
+		return mvc.get().uri(uri).with(loggedInAs(me)).exchange();
 	}
 
 	private long bid(long auctionId, long bidderId, long amountCents) {
@@ -218,7 +218,10 @@ class AuctionApiIT {
 				{"title": %s, "imageKey": "%s", "startPriceCents": %d, "minIncrementCents": %d,
 				 "startsAt": %s, "endsAt": "%s"}
 				""".formatted(titleJson, imageKey, startPriceCents, minIncrementCents,
-				startsAt == null ? "null" : "\"" + startsAt + "\"", endsAt)).exchange();
+				startsAt == null ? "null" : "\"" + startsAt + "\"", endsAt))
+			.with(loggedInAs(me))
+			.with(withCsrfToken())
+			.exchange();
 	}
 
 }

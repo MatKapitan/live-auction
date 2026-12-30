@@ -1,25 +1,20 @@
 package com.liveauction.user;
 
-import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
-/** The user who sent the current request. There is no login yet, so this is always the same test user. */
+import com.liveauction.user.internal.LoggedInUser;
+
+/** The user who sent the current request. The id comes from the session, never from the request itself. */
 @Component
 public class CurrentUser {
 
-	private final JdbcClient jdbc;
-
-	CurrentUser(JdbcClient jdbc) {
-		this.jdbc = jdbc;
-	}
-
 	public long id() {
-		this.jdbc.sql("""
-				INSERT INTO users (email, display_name, password_hash, role)
-				VALUES ('test@example.test', 'Test user', 'nobody can log in', 'USER')
-				ON CONFLICT (email) DO NOTHING
-				""").update();
-		return this.jdbc.sql("SELECT id FROM users WHERE email = 'test@example.test'").query(Long.class).single();
+		var authentication = SecurityContextHolder.getContext().getAuthentication();
+		if (authentication != null && authentication.getPrincipal() instanceof LoggedInUser user) {
+			return user.getId();
+		}
+		throw new IllegalStateException("Nobody is logged in. Is this address missing in SecurityConfig?");
 	}
 
 }

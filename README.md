@@ -2,7 +2,13 @@
 
 An auction site where many people bid on the same item at once, and exactly one of them wins.
 
-**Status:** in progress. The backend starts, connects to PostgreSQL and creates its tables. Bidding comes next.
+**Status:** in progress. The backend works: demo login, creating auctions, bidding, and closing on time. The screens come next.
+
+## How it decides who wins
+
+Every auction row has a version number. A bid is saved only if the version is still the one it read, so two bids can never win on the same price. A bid that loses this race is checked again against the new price, up to 8 times.
+
+[`BidRaceIT`](backend/src/test/java/com/liveauction/bidding/internal/BidRaceIT.java) proves it: 200 people bid on one auction at the same moment, 100 times in a row, against a real PostgreSQL. [`BidAgainstClosingIT`](backend/src/test/java/com/liveauction/BidAgainstClosingIT.java) does the same for bids that arrive while the auction closes.
 
 ## Start it
 
@@ -29,4 +35,4 @@ Classes named `*Test` are unit tests. Classes named `*IT` are integration tests 
 
 ## Built with
 
-Java 25, Spring Boot 4.2, PostgreSQL 18, Flyway, Testcontainers, GitHub Actions.
+Java 25, Spring Boot 4.2, Spring Security, PostgreSQL 18, Flyway, Testcontainers, GitHub Actions.

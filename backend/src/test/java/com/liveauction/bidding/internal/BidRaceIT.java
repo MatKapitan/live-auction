@@ -15,9 +15,9 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.RepeatedTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.OptimisticLockingFailureException;
-import org.springframework.jdbc.core.simple.JdbcClient;
 
 import com.liveauction.IntegrationTest;
+import com.liveauction.OneWinnerCheck;
 import com.liveauction.TestClock;
 import com.liveauction.TestData;
 import com.liveauction.bidding.BidResult;
@@ -42,19 +42,13 @@ class BidRaceIT {
 	PlaceBidHandler handler;
 
 	@Autowired
-	JdbcClient jdbc;
+	OneWinnerCheck oneWinner;
 
 	@Autowired
 	TestData data;
 
 	@Autowired
 	TestClock clock;
-
-	record StoredBid(long bidderId, long amountCents, long auctionVersion) {
-	}
-
-	record StoredAuction(long currentPriceCents, Long currentBidderId, long version) {
-	}
 
 	@RepeatedTest(100)
 	void twoHundredBidsAtOnceHaveExactlyOneWinner() throws Exception {
@@ -68,25 +62,7 @@ class BidRaceIT {
 		assertThat(accepted + rejected + busy).isEqualTo(BIDDERS);
 		assertThat(accepted).isPositive();
 
-		var stored = jdbc.sql("""
-				SELECT bidder_id, amount_cents, auction_version FROM bids
-				WHERE auction_id = ? ORDER BY auction_version, id
-				""").param(auctionId).query(StoredBid.class).list();
-		assertThat(stored).as("every accepted bid is saved, and nothing else").hasSize((int) accepted);
-
-		for (int i = 1; i < stored.size(); i++) {
-			assertThat(stored.get(i).amountCents()).as("each bid beats the one before it by the minimum step")
-				.isGreaterThanOrEqualTo(stored.get(i - 1).amountCents() + STEP);
-			assertThat(stored.get(i).auctionVersion()).as("no two bids were accepted on the same version")
-				.isEqualTo(stored.get(i - 1).auctionVersion() + 1);
-		}
-
-		var auction = jdbc.sql("SELECT current_price_cents, current_bidder_id, version FROM auctions WHERE id = ?")
-			.param(auctionId)
-			.query(StoredAuction.class)
-			.single();
-		assertThat(auction).as("the last accepted bid is the winning one")
-			.isEqualTo(new StoredAuction(stored.getLast().amountCents(), stored.getLast().bidderId(), accepted));
+		oneWinner.check(auctionId, accepted);
 	}
 
 	private List<Object> bidAllAtOnce(long auctionId) throws Exception {
