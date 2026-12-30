@@ -17,7 +17,7 @@ export function AuctionRoomPage() {
 }
 
 function AuctionRoom({ id }: { id: number }) {
-  const { room, error, connection, olderBids } = useRoom(id)
+  const { room, error, connection, offline, olderBids } = useRoom(id)
   const { data: me = null, isPending: loginUnknown } = useMe()
 
   if (error instanceof ApiError && error.status === 404) return <NotFoundPage thing="auction" />
@@ -26,7 +26,6 @@ function AuctionRoom({ id }: { id: number }) {
     return <p className="text-muted">Loading…</p>
   }
   const { auction } = room
-  const offline = error !== null && connection !== 'live'
 
   return (
     <>

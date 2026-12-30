@@ -225,9 +225,9 @@ describe('live', () => {
     server.handlers[ROOM] = noConnection
     server.handlers[HISTORY] = noConnection
 
-    expect(await screen.findByText('Reconnecting…')).toBeInTheDocument()
+    expect(await screen.findByText('Reconnecting…', { selector: 'p' })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Reconnecting…' }, { timeout: 4000 })).toBeDisabled()
-    expect(screen.getByRole('alert')).toHaveTextContent('Connection lost')
+    expect(await screen.findByRole('alert', {}, { timeout: 4000 })).toHaveTextContent('Connection lost')
 
     live.reachable = true
     server.handlers[ROOM] = () => Response.json(auctionWith({ version: 9, currentPriceCents: 90_000, minimumNextCents: 90_500 }))
@@ -238,10 +238,24 @@ describe('live', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   }, 12_000)
 
+  it('does not offer a bid while the server neither answers nor refuses', async () => {
+    const { server, live } = openRoom()
+    await isLive()
+    await screen.findByRole('button', { name: 'Bid €105' })
+
+    server.handlers[ROOM] = () => new Promise(() => {})
+    live.breakDown()
+    expect(await screen.findByRole('button', { name: 'Reconnecting…' })).toBeDisabled()
+
+    live.reachable = true // events come again, but nobody knows what happened in between
+    expect(await screen.findByText('Live', {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reconnecting…' })).toBeDisabled()
+  })
+
   it('still lets people bid when only the live connection is blocked', async () => {
     const { live } = openRoom((room) => (room.live.reachable = false))
 
-    expect(await screen.findByText('Reconnecting…')).toBeInTheDocument()
+    expect(await screen.findByText('Reconnecting…', { selector: 'p' })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Bid €105' })).toBeEnabled()
     expect(live.subscriptions).toHaveLength(0)
   })
@@ -253,7 +267,7 @@ describe('live', () => {
 
     window.dispatchEvent(new Event('offline'))
 
-    expect(await screen.findByText('Reconnecting…')).toBeInTheDocument()
+    expect(await screen.findByText('Reconnecting…', { selector: 'p' })).toBeInTheDocument()
   })
 
   it('stops listening when the person leaves the room', async () => {

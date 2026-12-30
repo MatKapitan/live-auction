@@ -17,6 +17,7 @@ const SAFETY_MS = 30_000
 export function useRoom(id: number) {
   const client = useQueryClient()
   const [connection, setConnection] = useState<Connection>('connecting')
+  const [staleSince, setStaleSince] = useState(0)
   const arrived = useRef<LiveEvent[]>([])
 
   const query = useQuery({
@@ -31,6 +32,7 @@ export function useRoom(id: number) {
   useEffect(() => {
     const queryKey = ['auction', id]
     let gapCheck: ReturnType<typeof setTimeout> | undefined
+    let lost = false
 
     /** An answer that is already on its way may be too old, so it does not count. */
     async function loadAgain() {
@@ -45,6 +47,8 @@ export function useRoom(id: number) {
 
     const close = openLiveChannel(id, {
       onReady() {
+        if (lost) setStaleSince(Date.now())
+        lost = false
         setConnection('live')
         void loadAgain()
       },
@@ -60,8 +64,12 @@ export function useRoom(id: number) {
         }
       },
       onLost() {
+        if (lost) return // only one more try that failed
+        lost = true
         setConnection('lost')
+        setStaleSince(Date.now())
         arrived.current = []
+        void loadAgain()
       },
     })
     return () => {
@@ -75,7 +83,10 @@ export function useRoom(id: number) {
     onSuccess: (older) => client.setQueryData<Room>(['auction', id], (room) => room && withOlderBids(room, older)),
   })
 
-  return { room: query.data, error: query.error, connection, olderBids }
+  // After a break, nobody should bid on the old price. We need one fresh answer or event first.
+  const offline = query.dataUpdatedAt < staleSince || (connection === 'lost' && query.isError)
+
+  return { room: query.data, error: query.error, connection, offline, olderBids }
 }
 
 async function loadRoom(id: number): Promise<Room> {
