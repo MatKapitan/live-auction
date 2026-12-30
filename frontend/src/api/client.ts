@@ -1,3 +1,5 @@
+import { syncRoughly } from '../lib/serverClock'
+
 /** The server answered, but with an error. */
 export class ApiError extends Error {
   readonly status: number
@@ -47,7 +49,9 @@ function csrfToken(): string | undefined {
 
 async function send(path: string, init: RequestInit): Promise<Response> {
   try {
-    return await fetch(path, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    const response = await fetch(path, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    syncRoughly(response.headers.get('Date'))
+    return response
   } catch {
     throw new ConnectionError()
   }

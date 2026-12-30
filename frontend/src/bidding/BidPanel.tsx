@@ -1,8 +1,8 @@
 import { type FormEvent, useState } from 'react'
-import { Link } from 'react-router'
 import type { Auction, Me } from '../api/types'
 import { phaseOf } from '../auctions/phase'
 import { DemoButton } from '../auth/DemoButton'
+import { LoginLink } from '../auth/LoginLink'
 import { formatEuros, parseEuros } from '../lib/money'
 import { useServerNow } from '../lib/serverClock'
 import { failureMessage, rejectMessage } from './messages'
@@ -23,7 +23,7 @@ export function BidPanel({ auction, me }: { auction: Auction; me: Me | null }) {
       <div>
         <DemoButton className="button-bid" />
         <p className="mt-3 text-sm text-board-text">
-          No registration needed. Or <Link to="/login" className="underline">log in</Link>.
+          No registration needed. Or <LoginLink>log in</LoginLink>.
         </p>
       </div>
     )
@@ -77,7 +77,7 @@ function BidForm({ auction, me, timeIsUp }: { auction: Auction; me: Me; timeIsUp
                 inputMode="decimal"
                 autoComplete="off"
                 enterKeyHint="send"
-                placeholder={`€ ${(auction.minimumNextCents + auction.minIncrementCents) / 100}`}
+                placeholder={formatEuros(auction.minimumNextCents + auction.minIncrementCents)}
                 value={ownAmount}
                 onChange={(event) => setOwnAmount(event.target.value)}
                 className="min-w-0 flex-1 rounded border border-board-line bg-board-deep px-3 py-2 tabular-nums placeholder:text-board-text/70"

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
 import { useMe } from '../api/queries'
 import { Notice } from '../layout/Notice'
 import { DemoButton } from './DemoButton'
+import { LoginLink } from './LoginLink'
 
 /** Shows the page only to logged-in users. The server checks this again for every request. */
 export function LoginGate({ reason, children }: { reason: string; children: ReactNode }) {
@@ -14,11 +14,7 @@ export function LoginGate({ reason, children }: { reason: string; children: Reac
       <p>{reason}</p>
       <DemoButton />
       <p className="text-sm text-muted">
-        One click, no registration. Or{' '}
-        <Link to="/login" className="underline">
-          log in
-        </Link>
-        .
+        One click, no registration. Or <LoginLink>log in</LoginLink>.
       </p>
     </Notice>
   )

@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import { syncServerClock } from '../lib/serverClock'
 import { getJson, postForm, postJson } from './client'
 import type { Auction, AuctionStatus, History, Me, MyBid, NewAuction } from './types'
@@ -30,24 +31,36 @@ export function useAuction(id: number) {
   })
 }
 
-/** @param live false when the auction is closed and nothing can change any more */
-export function useBidHistory(auctionId: number, live: boolean) {
-  return useInfiniteQuery({
+/**
+ * Loads the history again whenever the version of the auction changes. So it always contains the bid that
+ * made the shown price, also the last one before the auction closed.
+ */
+export function useBidHistory(auctionId: number, auctionVersion: number) {
+  const history = useInfiniteQuery({
     queryKey: ['auction', auctionId, 'bids'],
     queryFn: ({ pageParam }) =>
       getJson<History>(`/api/auctions/${auctionId}/bids?size=10${pageParam ? `&before=${pageParam}` : ''}`),
     initialPageParam: null as number | null,
     getNextPageParam: (page) => page.nextBefore,
-    refetchInterval: live ? REFRESH_MS : false,
+    refetchInterval: (query) => (query.state.status === 'error' ? REFRESH_MS : false),
   })
+
+  const { refetch } = history
+  const loadedVersion = useRef(auctionVersion)
+  useEffect(() => {
+    if (loadedVersion.current === auctionVersion) return
+    loadedVersion.current = auctionVersion
+    void refetch()
+  }, [auctionVersion, refetch])
+
+  return history
 }
 
-export function useMyBids(enabled: boolean) {
+export function useMyBids() {
   return useQuery({
     queryKey: ['my-bids'],
     queryFn: () => getJson<MyBid[]>('/api/me/bids'),
     refetchInterval: REFRESH_MS,
-    enabled,
   })
 }
 

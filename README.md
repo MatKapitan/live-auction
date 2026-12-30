@@ -2,7 +2,7 @@
 
 An auction site where many people bid on the same item at once, and exactly one of them wins.
 
-**Status:** in progress. The backend works: demo login, creating auctions, bidding, and closing on time. The screens come next.
+**Status:** in progress. You can create auctions, bid as a demo user and see who wins. Next: a public website, then live updates.
 
 ## How it decides who wins
 
@@ -12,16 +12,24 @@ Every auction row has a version number. A bid is saved only if the version is st
 
 ## Start it
 
-You need [Docker](https://www.docker.com/products/docker-desktop/) (running) and JDK 25 or newer.
+You need [Docker](https://www.docker.com/products/docker-desktop/) (running), JDK 25 or newer, and [Node.js](https://nodejs.org/) 24 or newer.
+
+Start the backend. This also starts PostgreSQL. On Windows, use `mvnw.cmd` in the Command Prompt or `.\mvnw.cmd` in PowerShell.
 
 ```bash
 cd backend
 ./mvnw spring-boot:run
 ```
 
-This also starts PostgreSQL. On Windows, use `mvnw.cmd` in the Command Prompt or `.\mvnw.cmd` in PowerShell.
+Start the frontend in a second terminal:
 
-The app is ready when http://localhost:8080/actuator/health answers `"status":"UP"`.
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173 and click **Enter as demo bidder**. To bid against yourself, open a second browser or a private window.
 
 ## Test it
 
@@ -31,8 +39,13 @@ cd backend
 ./mvnw verify    # everything, including tests against a real PostgreSQL
 ```
 
-Classes named `*Test` are unit tests. Classes named `*IT` are integration tests and start their own database, so your local data is never touched.
+```bash
+cd frontend
+npm test -- --run
+```
+
+In the backend, classes named `*Test` are unit tests. Classes named `*IT` are integration tests and start their own database, so your local data is never touched.
 
 ## Built with
 
-Java 25, Spring Boot 4.2, Spring Security, PostgreSQL 18, Flyway, Testcontainers, GitHub Actions.
+Java 25, Spring Boot 4.2, Spring Security, PostgreSQL 18, Flyway, Testcontainers. React 19, TypeScript, TanStack Query, Tailwind CSS, Vite, Vitest. GitHub Actions.

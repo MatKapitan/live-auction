@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router'
 import { useLogout, useMe } from '../api/queries'
 import { DemoButton } from '../auth/DemoButton'
+import { LoginLink } from '../auth/LoginLink'
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
   `py-1 ${isActive ? 'border-b-2 border-ink font-bold' : 'text-muted hover:text-ink'}`
@@ -11,11 +12,11 @@ export function Layout() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-      <header className="flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-line py-4">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line py-4">
         <Link to="/" className="figures text-xl tracking-tight">
           Live Auction
         </Link>
-        <nav className="flex gap-6">
+        <nav className="order-last flex w-full gap-6 sm:order-none sm:ml-4 sm:w-auto">
           <NavLink to="/" end className={navLink}>
             Auctions
           </NavLink>
@@ -42,9 +43,7 @@ export function Layout() {
           )}
           {!me && !isPending && (
             <>
-              <Link to="/login" className="text-muted underline hover:text-ink">
-                Log in
-              </Link>
+              <LoginLink>Log in</LoginLink>
               <div>
                 <DemoButton />
               </div>
