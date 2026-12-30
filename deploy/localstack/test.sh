@@ -45,6 +45,11 @@ enter() {
   visit -X POST https://localhost/api/auth/demo >"$RUN/demo"
   visit https://localhost/api/auth/login --data-urlencode "username=$(json "['username']" <"$RUN/demo")" --data-urlencode "password=$(json "['password']" <"$RUN/demo")"
 }
+live() { # live <website>: the answer when JavaScript of that website opens a live connection
+  curl -sS --http1.1 --max-time 2 -o "$RUN/answer" -w '%{http_code}' -H "Origin: $1" -H 'Connection: Upgrade' \
+    -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
+    https://localhost/ws 2>/dev/null || true # an open connection never ends, so curl gives up after 2 seconds
+}
 bid() { # bid <auction> <cents>
   visit -o "$RUN/answer" -w '%{http_code}' -H 'Content-Type: application/json' "https://localhost/api/auctions/$1/bids" \
     -d "{\"amountCents\": $2, \"clientBidId\": \"$(python -I -c 'import uuid; print(uuid.uuid4())')\"}"
@@ -98,6 +103,8 @@ auction=$(visit https://localhost/api/auctions | json "[-1]['id']")
 start=$(price "$auction")
 equal "a visitor bids" "$(bid "$auction" "$start")" 201
 me=$(who)
+equal "live connection for our own page" "$(live https://localhost)" 101
+equal "live connection for another website" "$(live https://other.example)" 403
 
 step "Two visitors have separate limits"
 demo_users() { # demo_users <visitor> <how many>: prints the last answer. Not through this computer, so the real address arrives.
