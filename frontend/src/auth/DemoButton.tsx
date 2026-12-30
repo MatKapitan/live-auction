@@ -1,3 +1,4 @@
+import { isTooMany } from '../api/client'
 import { useEnterAsDemoBidder } from '../api/queries'
 
 /** Visitors can bid after one click, without registering. */
@@ -10,7 +11,9 @@ export function DemoButton({ className = 'button-primary' }: { className?: strin
       </button>
       {enter.isError && (
         <p role="alert" className="mt-2 text-sm">
-          That did not work. Check your connection and try again.
+          {isTooMany(enter.error)
+            ? 'Too many attempts. Wait a minute, then try again.'
+            : 'That did not work. Check your connection and try again.'}
         </p>
       )}
     </>

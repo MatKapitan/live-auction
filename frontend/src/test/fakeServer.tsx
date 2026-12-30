@@ -52,6 +52,7 @@ export function auctionWith(changes: Partial<Auction> = {}): Auction {
     minIncrementCents: 500,
     currentPriceCents: 10_000,
     minimumNextCents: 10_500,
+    maximumNextCents: 510_500,
     currentBidderId: 8,
     currentBidderName: 'Demo bidder 8',
     startsAt: new Date(now - 60_000).toISOString(),

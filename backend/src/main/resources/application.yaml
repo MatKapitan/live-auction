@@ -22,6 +22,9 @@ spring:
       file: ../compose.yaml
 
 server:
+  # Behind our proxy (Caddy) every request seems to come from the proxy. Caddy sends the visitor's real
+  # address and "https" in the X-Forwarded headers. Tomcat believes them only from private addresses.
+  forward-headers-strategy: native
   servlet:
     session:
       cookie:

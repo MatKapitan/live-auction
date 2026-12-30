@@ -13,6 +13,7 @@ export type Auction = {
   minIncrementCents: number
   currentPriceCents: number
   minimumNextCents: number
+  maximumNextCents: number
   currentBidderId: number | null
   currentBidderName: string | null
   startsAt: string
@@ -41,7 +42,7 @@ export type HistoryEntry = {
 
 export type History = { bids: HistoryEntry[]; nextBefore: number | null }
 
-export type RejectReason = 'NOT_STARTED' | 'AUCTION_CLOSED' | 'OWN_AUCTION' | 'ALREADY_LEADING' | 'BELOW_MINIMUM'
+export type RejectReason = 'NOT_STARTED' | 'AUCTION_CLOSED' | 'OWN_AUCTION' | 'ALREADY_LEADING' | 'BELOW_MINIMUM' | 'ABOVE_MAXIMUM'
 
 export type MyBid = {
   auctionId: number

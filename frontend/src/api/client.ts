@@ -12,6 +12,11 @@ export class ApiError extends Error {
   }
 }
 
+/** The server refused because of its rate limits. */
+export function isTooMany(error: Error): boolean {
+  return error instanceof ApiError && error.status === 429
+}
+
 /** No answer at all. We do not know whether the request arrived. */
 export class ConnectionError extends Error {
   constructor() {

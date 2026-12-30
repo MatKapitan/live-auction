@@ -20,6 +20,7 @@ const auction: Auction = {
   minIncrementCents: 500,
   currentPriceCents: 10_000,
   minimumNextCents: 10_500,
+  maximumNextCents: 510_500,
   currentBidderId: 8,
   currentBidderName: 'Demo bidder 8',
   startsAt: '2020-01-01T00:00:00Z',
@@ -138,6 +139,16 @@ it('does not repeat a bid that the server refused to read', async () => {
   expect(sentBids).toHaveLength(1)
 })
 
+it('asks to slow down when there were too many bids, and does not repeat the bid', async () => {
+  answers = [status(429)]
+  show()
+
+  await userEvent.click(bidButton())
+
+  await waitFor(() => expect(message()).toHaveTextContent('That was very fast. Wait a moment, then try again.'))
+  expect(sentBids).toHaveLength(1)
+})
+
 it('never keeps a bid for later while the computer is offline', async () => {
   answers = [noAnswer, noAnswer, noAnswer]
   onlineManager.setOnline(false)
@@ -164,7 +175,7 @@ it('accepts a higher amount', async () => {
 it.each([
   ['100', 'The next bid must be at least €105.'],
   ['1.000', 'Write the amount like 1000 or 1000.50.'],
-  ['1000001', 'A bid can be at most €1,000,000.'],
+  ['5106', 'The next bid can be at most €5,105.'],
 ])('does not send the amount "%s"', async (text, explanation) => {
   show()
 

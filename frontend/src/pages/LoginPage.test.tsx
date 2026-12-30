@@ -48,6 +48,19 @@ it('says that the password is wrong, but not whether the email exists', async ()
   expect(await screen.findByRole('alert')).toHaveTextContent('Wrong email or password.')
 })
 
+it.each([
+  ['the login', async () => logIn(), 'POST /api/auth/login'],
+  ['the demo button', async () => userEvent.click((await screen.findAllByRole('button', { name: 'Enter as demo bidder' }))[0]), 'POST /api/auth/demo'],
+])('explains when %s was used too often', async (_, act, path) => {
+  const { handlers } = serverWithLogin(noContent)
+  handlers[path] = () => new Response(null, { status: 429 })
+  openPage('/login')
+
+  await act()
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Too many attempts. Wait a minute, then try again.')
+})
+
 it('enters as a demo bidder with one click, and can leave again', async () => {
   const { requests } = serverWithLogin(noContent)
   openPage('/auctions/42')

@@ -12,11 +12,14 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.jayway.jsonpath.JsonPath;
 
 /** Behaves like one browser with our React app: real HTTP, its own cookies, and the CSRF header. */
 public class Browser {
+
+	private static final AtomicInteger COUNT = new AtomicInteger();
 
 	private final String address;
 
@@ -24,8 +27,22 @@ public class Browser {
 
 	private final HttpClient http = HttpClient.newBuilder().cookieHandler(this.cookies).build();
 
+	/** The address on the internet that our proxy (Caddy) would report for this browser. */
+	private final String ipAddress;
+
+	/** Every browser gets its own address, so tests do not share a rate limit. */
 	public Browser(int port) {
+		this(port, nextIpAddress());
+	}
+
+	public Browser(int port, String ipAddress) {
 		this.address = "http://localhost:" + port;
+		this.ipAddress = ipAddress;
+	}
+
+	private static String nextIpAddress() {
+		int number = COUNT.incrementAndGet();
+		return "198.18.%d.%d".formatted(number / 256 % 256, number % 256);
 	}
 
 	public HttpResponse<String> get(String path) {
@@ -77,6 +94,7 @@ public class Browser {
 	}
 
 	private HttpResponse<String> send(HttpRequest.Builder request) {
+		request.header("X-Forwarded-For", this.ipAddress);
 		try {
 			return this.http.send(request.build(), BodyHandlers.ofString());
 		}

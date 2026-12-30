@@ -9,8 +9,6 @@ import { failureMessage, rejectMessage } from './messages'
 import type { BidAnswer } from './placeBid'
 import { useBid } from './useBid'
 
-const HIGHEST_BID_CENTS = 100_000_000
-
 /** Everything a person can do in the auction room, or the reason why there is nothing to do. */
 export function BidPanel({ auction, me }: { auction: Auction; me: Me | null }) {
   const phase = phaseOf(auction, useServerNow())
@@ -48,7 +46,7 @@ function BidForm({ auction, me, timeIsUp }: { auction: Auction; me: Me; timeIsUp
     event.preventDefault()
     if (blocked) return
     const amountCents = parseEuros(ownAmount)
-    const problem = problemWith(amountCents, auction.minimumNextCents)
+    const problem = problemWith(amountCents, auction)
     if (amountCents === null || problem) setMistake(problem)
     else send(amountCents)
   }
@@ -101,10 +99,10 @@ function buttonText(timeIsUp: boolean, sending: boolean, amountCents: number): s
   return timeIsUp ? 'Closing…' : `Bid ${formatEuros(amountCents)}`
 }
 
-function problemWith(amountCents: number | null, minimumCents: number): string | null {
+function problemWith(amountCents: number | null, { minimumNextCents, maximumNextCents }: Auction): string | null {
   if (amountCents === null) return 'Write the amount like 1000 or 1000.50.'
-  if (amountCents < minimumCents) return `The next bid must be at least ${formatEuros(minimumCents)}.`
-  if (amountCents > HIGHEST_BID_CENTS) return `A bid can be at most ${formatEuros(HIGHEST_BID_CENTS)}.`
+  if (amountCents < minimumNextCents) return `The next bid must be at least ${formatEuros(minimumNextCents)}.`
+  if (amountCents > maximumNextCents) return `The next bid can be at most ${formatEuros(maximumNextCents)}.`
   return null
 }
 

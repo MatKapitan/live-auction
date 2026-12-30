@@ -1,5 +1,6 @@
 package com.liveauction.auction.internal;
 
+import static com.liveauction.auction.RejectReason.ABOVE_MAXIMUM;
 import static com.liveauction.auction.RejectReason.ALREADY_LEADING;
 import static com.liveauction.auction.RejectReason.AUCTION_CLOSED;
 import static com.liveauction.auction.RejectReason.BELOW_MINIMUM;
@@ -49,6 +50,23 @@ class AuctionTest {
 	@Test
 	void rejectsAFirstBidBelowTheStartPrice() {
 		assertThat(auction.placeBid(ANA, 9_999, DURING)).contains(BELOW_MINIMUM);
+	}
+
+	/** Otherwise one visitor could jump to the highest possible bid, and nobody could ever answer. */
+	@Test
+	void rejectsABidMoreThanAThousandStepsAboveTheLowestValidBid() {
+		assertThat(auction.maximumNextCents()).isEqualTo(10_000 + 1000 * 500);
+		assertThat(auction.placeBid(ANA, 510_001, DURING)).contains(ABOVE_MAXIMUM);
+		assertThat(auction.placeBid(ANA, 510_000, DURING)).isEmpty();
+
+		assertThat(auction.maximumNextCents()).isEqualTo(510_500 + 1000 * 500);
+	}
+
+	@Test
+	void noBidCanBeHigherThanAMillionEuros() {
+		var expensive = new Auction(SELLER, "Island", "painting", 90_000_000, 1_000_000, START, END, DURING);
+
+		assertThat(expensive.maximumNextCents()).isEqualTo(100_000_000);
 	}
 
 	@Test

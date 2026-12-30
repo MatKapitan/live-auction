@@ -106,6 +106,16 @@ it('shows the reason when the server refuses', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('The auction must end within 7 days')
 })
 
+it('explains the limit for new auctions', async () => {
+  serverWithSeller(() => new Response(null, { status: 429 }))
+  openPage('/sell')
+  await fillIn()
+
+  await submit()
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('You started many auctions. Wait ten minutes, then try again.')
+})
+
 it('asks visitors to enter first', async () => {
   fakeServer({ 'GET /api/auth/me': noContent })
   openPage('/sell')

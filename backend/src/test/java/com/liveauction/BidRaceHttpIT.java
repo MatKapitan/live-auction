@@ -42,6 +42,7 @@ class BidRaceHttpIT {
 		if (browsers == null) {
 			browsers = IntStream.range(0, 20).parallel().mapToObj(i -> new Browser(port).enterAsDemoBidder()).toList();
 		}
+		clock.advance(Duration.ofSeconds(10)); // the limit is one bid per second for each user
 		auctionId = data.auction("OPEN", clock.instant(), clock.instant().plus(Duration.ofHours(1)));
 	}
 

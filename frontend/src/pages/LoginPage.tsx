@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { ApiError } from '../api/client'
+import { ApiError, isTooMany } from '../api/client'
 import { useLogin, useMe } from '../api/queries'
 import { DemoButton } from '../auth/DemoButton'
 
@@ -32,9 +32,7 @@ export function LoginPage() {
         </label>
         {login.error && (
           <p role="alert" className="font-semibold text-lose">
-            {login.error instanceof ApiError && login.error.status === 401
-              ? 'Wrong email or password.'
-              : 'The login did not work. Try again.'}
+            {loginProblem(login.error)}
           </p>
         )}
         <button type="submit" className="button-primary w-full py-3" disabled={login.isPending}>
@@ -47,4 +45,10 @@ export function LoginPage() {
       </div>
     </div>
   )
+}
+
+function loginProblem(error: Error): string {
+  if (isTooMany(error)) return 'Too many attempts. Wait a minute, then try again.'
+  if (error instanceof ApiError && error.status === 401) return 'Wrong email or password.'
+  return 'The login did not work. Try again.'
 }

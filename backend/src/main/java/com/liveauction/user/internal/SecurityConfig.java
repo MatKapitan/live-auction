@@ -1,6 +1,6 @@
 package com.liveauction.user.internal;
 
-import jakarta.servlet.DispatcherType;
+import java.time.Clock;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,6 +12,11 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.csrf.CsrfFilter;
+
+import com.liveauction.ratelimit.RateLimitFilter;
+
+import jakarta.servlet.DispatcherType;
 
 /** Anybody may look at auctions. Everything else needs a login. */
 @Configuration(proxyBeanMethods = false)
@@ -19,7 +24,7 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain api(HttpSecurity http) throws Exception {
+	SecurityFilterChain api(HttpSecurity http, Clock clock) throws Exception {
 		http
 			// The token travels in a cookie that JavaScript can read, and comes back in a header.
 			.csrf(csrf -> csrf.spa())
@@ -34,6 +39,8 @@ class SecurityConfig {
 				.permitAll()
 				.anyRequest()
 				.authenticated())
+			// After the CSRF check and before the login, because hashing a password is slow on purpose.
+			.addFilterAfter(new RateLimitFilter(clock), CsrfFilter.class)
 			.formLogin(login -> login.loginProcessingUrl("/api/auth/login")
 				.successHandler((request, response, user) -> response.setStatus(HttpStatus.NO_CONTENT.value()))
 				.failureHandler((request, response, error) -> response.setStatus(HttpStatus.UNAUTHORIZED.value())))

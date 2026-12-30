@@ -1,4 +1,4 @@
-import { ApiError } from '../api/client'
+import { ApiError, isTooMany } from '../api/client'
 import type { RejectReason } from '../api/types'
 import { formatEuros } from '../lib/money'
 
@@ -6,6 +6,8 @@ export function rejectMessage(reason: RejectReason, minimumNextCents: number): s
   switch (reason) {
     case 'BELOW_MINIMUM':
       return `Somebody was faster. The next bid must be at least ${formatEuros(minimumNextCents)}.`
+    case 'ABOVE_MAXIMUM':
+      return 'That is far above the current price. Check the amount.'
     case 'ALREADY_LEADING':
       return 'You already have the highest bid.'
     case 'OWN_AUCTION':
@@ -18,6 +20,7 @@ export function rejectMessage(reason: RejectReason, minimumNextCents: number): s
 }
 
 export function failureMessage(error: Error): string {
+  if (isTooMany(error)) return 'That was very fast. Wait a moment, then try again.'
   if (error instanceof ApiError) {
     if (error.status === 503) return 'The auction is very busy. Try again.'
     if (error.status === 401) return 'You are logged out. Log in again to bid.'

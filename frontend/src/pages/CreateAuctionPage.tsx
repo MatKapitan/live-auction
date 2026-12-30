@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { ApiError } from '../api/client'
+import { ApiError, isTooMany } from '../api/client'
 import { useCreateAuction } from '../api/queries'
 import { LotPicture } from '../auctions/LotPicture'
 import { PICTURE_KEYS } from '../auctions/pictures'
@@ -134,6 +134,7 @@ function CreateAuctionForm() {
 }
 
 function createProblem(error: Error): string {
+  if (isTooMany(error)) return 'You started many auctions. Wait ten minutes, then try again.'
   if (!(error instanceof ApiError)) {
     return 'No answer from the server. Look at the auction list first: your auction may already be there.'
   }

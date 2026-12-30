@@ -24,6 +24,7 @@ public final class TestLogin {
 		return request -> {
 			request.setCookies(new Cookie("XSRF-TOKEN", token));
 			request.addHeader("X-XSRF-TOKEN", token);
+			request.setRemoteAddr(token); // like a new visitor every time, so tests do not share a rate limit
 			return request;
 		};
 	}

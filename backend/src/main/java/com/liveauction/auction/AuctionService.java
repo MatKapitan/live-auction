@@ -88,6 +88,12 @@ public class AuctionService {
 		return toViews(this.auctions.findByStatusOrderByEndsAtAscIdAsc(status, Limit.of(LIST_SIZE)));
 	}
 
+	/** The auctions of one seller that still accept bids. */
+	public List<AuctionView> openAuctionsOf(long sellerId) {
+		return toViews(this.auctions.findBySellerIdAndStatusAndEndsAtAfter(sellerId, AuctionStatus.OPEN,
+				this.clock.instant()));
+	}
+
 	private Auction find(long auctionId) {
 		return this.auctions.findById(auctionId).orElseThrow(() -> new AuctionNotFoundException(auctionId));
 	}
@@ -101,7 +107,7 @@ public class AuctionService {
 			.map(auction -> new AuctionView(auction.getId(), auction.getTitle(), auction.getImageKey(),
 					auction.getSellerId(), names.get(auction.getSellerId()), auction.getStatus(),
 					auction.getStartPriceCents(), auction.getMinIncrementCents(), auction.getCurrentPriceCents(),
-					auction.minimumNextCents(), auction.getCurrentBidderId(),
+					auction.minimumNextCents(), auction.maximumNextCents(), auction.getCurrentBidderId(),
 					auction.getCurrentBidderId() == null ? null : names.get(auction.getCurrentBidderId()),
 					auction.getStartsAt(), auction.getEndsAt(), auction.getVersion()))
 			.toList();

@@ -14,6 +14,8 @@ public interface AuctionRepository extends JpaRepository<Auction, Long> {
 
 	List<Auction> findByStatusOrderByEndsAtAscIdAsc(AuctionStatus status, Limit limit);
 
+	List<Auction> findBySellerIdAndStatusAndEndsAtAfter(long sellerId, AuctionStatus status, Instant now);
+
 	@Query("SELECT a.id FROM Auction a WHERE a.status = SCHEDULED AND a.startsAt <= :now ORDER BY a.startsAt")
 	List<Long> findIdsToOpen(Instant now, Limit limit);
 

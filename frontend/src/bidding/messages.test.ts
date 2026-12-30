@@ -4,6 +4,7 @@ import { failureMessage, rejectMessage } from './messages'
 
 it.each([
   ['BELOW_MINIMUM', 'Somebody was faster. The next bid must be at least €110.'],
+  ['ABOVE_MAXIMUM', 'That is far above the current price. Check the amount.'],
   ['ALREADY_LEADING', 'You already have the highest bid.'],
   ['OWN_AUCTION', 'You cannot bid on your own auction.'],
   ['NOT_STARTED', 'This auction has not started yet.'],

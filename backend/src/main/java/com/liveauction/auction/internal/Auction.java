@@ -20,6 +20,11 @@ import com.liveauction.auction.RejectReason;
 @Table(name = "auctions")
 public class Auction {
 
+	private static final long MOST_STEPS_AT_ONCE = 1000;
+
+	/** One million euros. */
+	private static final long HIGHEST_BID_CENTS = 100_000_000;
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -99,12 +104,23 @@ public class Auction {
 		if (amountCents < minimumNextCents()) {
 			return Optional.of(RejectReason.BELOW_MINIMUM);
 		}
+		if (amountCents > maximumNextCents()) {
+			return Optional.of(RejectReason.ABOVE_MAXIMUM);
+		}
 		return Optional.empty();
 	}
 
 	/** The lowest amount that the next bid must have. */
 	public long minimumNextCents() {
 		return this.currentBidderId == null ? this.startPriceCents : this.currentPriceCents + this.minIncrementCents;
+	}
+
+	/**
+	 * The highest amount that the next bid may have. It catches typing mistakes, and nobody can jump to
+	 * a price that no other bid could ever beat.
+	 */
+	public long maximumNextCents() {
+		return Math.min(minimumNextCents() + MOST_STEPS_AT_ONCE * this.minIncrementCents, HIGHEST_BID_CENTS);
 	}
 
 	public void open(Instant now) {
