@@ -8,15 +8,12 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
 /** The database itself must refuse wrong data, even if the application has a bug. */
-@SpringBootTest
-@Import(PostgresTestConfig.class)
+@IntegrationTest
 @Transactional
 class SchemaIT {
 
@@ -93,8 +90,8 @@ class SchemaIT {
 
 	private void insertBid(long auctionId, long bidderId, UUID clientBidId) {
 		jdbc.sql("""
-				INSERT INTO bids (auction_id, bidder_id, amount_cents, client_bid_id, placed_at)
-				VALUES (:auction, :bidder, 10500, :clientBidId, :placedAt)
+				INSERT INTO bids (auction_id, bidder_id, amount_cents, client_bid_id, placed_at, auction_version)
+				VALUES (:auction, :bidder, 10500, :clientBidId, :placedAt, 1)
 				""")
 			.param("auction", auctionId)
 			.param("bidder", bidderId)

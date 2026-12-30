@@ -3,12 +3,25 @@ package com.liveauction.auction.internal;
 import java.time.Instant;
 import java.util.Optional;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
 import com.liveauction.auction.AuctionStatus;
 import com.liveauction.auction.RejectReason;
 
 /** One auction and its rules. The rules are plain Java and never touch the database. */
+@Entity
+@Table(name = "auctions")
 public class Auction {
 
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
 	private long sellerId;
@@ -25,13 +38,23 @@ public class Auction {
 
 	private Long currentBidderId;
 
+	@Enumerated(EnumType.STRING)
 	private AuctionStatus status;
 
 	private Instant startsAt;
 
 	private Instant endsAt;
 
+	/**
+	 * The optimistic lock. Every UPDATE becomes "... SET version = 6 WHERE id = ? AND version = 5".
+	 * If another transaction was faster, no row matches and Hibernate throws an exception.
+	 */
+	@Version
 	private long version;
+
+	/** For Hibernate only. */
+	protected Auction() {
+	}
 
 	public Auction(long sellerId, String title, String imageKey, long startPriceCents, long minIncrementCents,
 			Instant startsAt, Instant endsAt, Instant now) {
