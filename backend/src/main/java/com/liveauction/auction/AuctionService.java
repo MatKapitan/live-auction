@@ -55,7 +55,8 @@ public class AuctionService {
 			return new BidDecision.Rejected(rejection.get(), auction.minimumNextCents());
 		}
 		this.auctions.saveAndFlush(auction); // a version conflict appears here
-		return new BidDecision.Accepted(auctionId, auction.getVersion(), amountCents, auction.getEndsAt());
+		return new BidDecision.Accepted(auctionId, auction.getVersion(), amountCents, auction.minimumNextCents(),
+				auction.maximumNextCents(), auction.getEndsAt());
 	}
 
 	public AuctionView create(CreateAuctionCommand command) {

@@ -33,7 +33,7 @@ class SecurityConfig {
 				// would turn into a 401 on the way.
 				.dispatcherTypeMatchers(DispatcherType.ERROR)
 				.permitAll()
-				.requestMatchers(HttpMethod.GET, "/api/auctions/**", "/api/auth/me", "/actuator/health")
+				.requestMatchers(HttpMethod.GET, "/api/auctions/**", "/api/auth/me", "/ws", "/actuator/health")
 				.permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/auth/demo")
 				.permitAll()

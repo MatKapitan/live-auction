@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -35,6 +36,7 @@ import com.liveauction.TestData;
 import com.liveauction.auction.AuctionService;
 import com.liveauction.bidding.BidResult;
 import com.liveauction.bidding.PlaceBidCommand;
+import com.liveauction.user.UserService;
 
 @IntegrationTest
 class PlaceBidIT {
@@ -50,6 +52,12 @@ class PlaceBidIT {
 
 	@Autowired
 	BidRepository bids;
+
+	@Autowired
+	UserService users;
+
+	@Autowired
+	ApplicationEventPublisher events;
 
 	@Autowired
 	TransactionTemplate transaction;
@@ -143,7 +151,7 @@ class PlaceBidIT {
 			twinsAnswer.set(CompletableFuture.supplyAsync(() -> handler.handle(command)).join());
 			return call.getMethod().invoke(auctions, call.getArguments());
 		});
-		var slowHandler = new PlaceBidHandler(auctionsAfterTheTwin, bids, clock);
+		var slowHandler = new PlaceBidHandler(auctionsAfterTheTwin, bids, users, events, clock);
 
 		var answer = transaction.execute(status -> slowHandler.handle(command));
 
