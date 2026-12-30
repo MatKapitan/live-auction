@@ -1,0 +1,89 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+/* The idea: a quiet catalogue on pale paper, and one loud thing, the price board of the auction room. */
+@theme {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+
+  --color-paper: #edf0ea;
+  --color-card: #ffffff;
+  --color-ink: #16211c;
+  --color-muted: #55645c;
+  --color-line: #cbd3cb;
+
+  --color-board: #12382e;
+  --color-board-deep: #0b2820;
+  --color-board-line: #3d6256;
+  --color-board-text: #b9cfc5;
+  --color-brass: #f4c542;
+  --color-ember: #ff9466;
+
+  --color-win: #1a6b43;
+  --color-lose: #a8321f;
+
+  --animate-price: price 700ms ease-out;
+
+  @keyframes price {
+    from {
+      background-color: rgb(244 197 66 / 0.45);
+    }
+    to {
+      background-color: transparent;
+    }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2 {
+    font-stretch: 116%;
+    @apply font-extrabold tracking-tight text-balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brass);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+    }
+  }
+}
+
+@layer components {
+  /* Large numbers that people watch. Every digit has the same width, so nothing jumps. */
+  .figures {
+    font-stretch: 122%;
+    @apply font-extrabold tabular-nums;
+  }
+
+  .button-primary,
+  .button-bid,
+  .button-board {
+    @apply cursor-pointer rounded font-bold transition-colors disabled:cursor-not-allowed;
+  }
+
+  .button-primary {
+    @apply bg-board px-4 py-2 text-white hover:bg-board-deep disabled:opacity-60;
+  }
+
+  .button-bid {
+    font-stretch: 112%;
+    @apply w-full bg-brass px-4 py-4 text-xl text-ink tabular-nums hover:bg-[#ffd763] disabled:bg-board-line
+      disabled:text-board-text;
+  }
+
+  .button-board {
+    @apply border border-board-line px-4 py-2 text-white hover:border-board-text disabled:text-board-line;
+  }
+
+  .field {
+    @apply mt-1 block w-full rounded border border-line bg-card px-3 py-2;
+  }
+}
